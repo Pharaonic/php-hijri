@@ -1,8 +1,8 @@
 <?php
 
-namespace Pharaonic\Hijri\Support;
+namespace Pharaonic\Hijri\Services\Business;
 
-final class HijriAdjustment
+final class AdjustmentService
 {
     /** @var int */
     private static $days = -1;
