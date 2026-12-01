@@ -1,24 +1,35 @@
 name: Feature request
-description: Suggest an idea or improvement.
+description: Propose a useful addition or improvement
 title: "[Feature]: "
-labels: [enhancement]
-type: Feature
+labels:
+  - "type: feature"
+  - "status: needs triage"
 body:
   - type: textarea
     id: problem
     attributes:
-      label: Problem
-      description: What problem would this feature solve?
+      label: Problem or use case
+      description: What real problem are you trying to solve?
     validations:
       required: true
+
   - type: textarea
-    id: solution
+    id: current
     attributes:
-      label: Proposed solution
-      description: How would you like it to work? Code examples are welcome.
+      label: Current approach
+      description: How are you handling this today, if at all?
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behavior
+      description: Describe the smallest useful behavior or API you would like.
     validations:
       required: true
+
   - type: textarea
-    id: alternatives
+    id: api
     attributes:
-      label: Alternatives considered
+      label: Public API considerations
+      description: If this changes public API, show a concise example and explain why it belongs in the public surface.
+      render: php
