@@ -1,8 +1,11 @@
 blank_issues_enabled: false
 contact_links:
   - name: Documentation
-    url: https://pharaonic.dev/packages/php/hijri
-    about: Read the Pharaonic documentation.
+    url: "https://pharaonic.dev/packages/php/hijri"
+    about: Check the documentation before opening an issue.
   - name: Community support
-    url: https://discord.gg/XQG9RhvEvf
+    url: "https://discord.gg/XQG9RhvEvf"
     about: Get help from the Pharaonic Discord community.
+  - name: Security vulnerability
+    url: "https://github.com/Pharaonic/php-hijri/security"
+    about: Do not report security vulnerabilities in public issues.
