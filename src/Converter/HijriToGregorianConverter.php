@@ -5,7 +5,7 @@ namespace Pharaonic\Hijri\Converter;
 use DateTimeImmutable;
 use Pharaonic\Hijri\Calendar\HijriCalendar;
 use Pharaonic\Hijri\Exception\InvalidHijriDateException;
-use Pharaonic\Hijri\Support\JulianDay;
+use Pharaonic\Hijri\Services\Business\JulianDayService;
 
 final class HijriToGregorianConverter
 {
@@ -27,7 +27,7 @@ final class HijriToGregorianConverter
             + (int) floor((4 + (11 * $year)) / 30)
             + 1948438;
 
-        $gregorian = JulianDay::toGregorian($julianDay);
+        $gregorian = JulianDayService::toGregorian($julianDay);
 
         if ($adjustment === 0) {
             return $gregorian;

@@ -15,7 +15,7 @@ use Pharaonic\Hijri\Calendar\HijriCalendar;
 use Pharaonic\Hijri\Concerns\HijriDifference;
 use Pharaonic\Hijri\Converter\GregorianToHijriConverter;
 use Pharaonic\Hijri\Converter\HijriToGregorianConverter;
-use Pharaonic\Hijri\Support\HijriAdjustment;
+use Pharaonic\Hijri\Services\Business\AdjustmentService;
 
 /**
  * A Carbon date read in the Hijri calendar.
@@ -116,7 +116,7 @@ class Hijri extends Carbon
      */
     public function prepare(Hijri $obj, ?int $adjustment = null): Hijri
     {
-        $obj->hijriAdjustment = $adjustment ?? HijriAdjustment::get();
+        $obj->hijriAdjustment = $adjustment ?? AdjustmentService::get();
         $obj->locale(static::getLocale());
 
         return $obj;
@@ -206,7 +206,7 @@ class Hijri extends Carbon
      */
     protected function getConversionAdjustment(): int
     {
-        return $this->hijriAdjustment ?? HijriAdjustment::get();
+        return $this->hijriAdjustment ?? AdjustmentService::get();
     }
 
     /**

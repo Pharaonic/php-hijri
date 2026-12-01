@@ -4,7 +4,7 @@ namespace Pharaonic\Hijri\Converter;
 
 use DateTimeImmutable;
 use DateTimeInterface;
-use Pharaonic\Hijri\Support\JulianDay;
+use Pharaonic\Hijri\Services\Business\JulianDayService;
 
 final class GregorianToHijriConverter
 {
@@ -30,7 +30,7 @@ final class GregorianToHijriConverter
         $month = (int) $adjusted->format('n');
         $day = (int) $adjusted->format('j');
 
-        $jd = JulianDay::fromGregorian($year, $month, $day);
+        $jd = JulianDayService::fromGregorian($year, $month, $day);
 
         $y = 10631.0 / 30.0;
         $shift = 8.01 / 60.0;

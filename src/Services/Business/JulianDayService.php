@@ -1,8 +1,8 @@
 <?php
 
-namespace Pharaonic\Hijri\Support;
+namespace Pharaonic\Hijri\Services\Business;
 
-final class JulianDay
+final class JulianDayService
 {
     public static function fromGregorian(int $year, int $month, int $day): int
     {
