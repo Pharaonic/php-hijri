@@ -51,13 +51,13 @@ trait HijriCarbon
         int $month,
         int $day,
         $tz = null,
-        ?int $adjustment = null
+        ?int $adjustment = null,
     ): Carbon {
         $components = (new HijriToGregorianConverter())->convert(
             $year,
             $month,
             $day,
-            $adjustment ?? AdjustmentService::get()
+            $adjustment ?? AdjustmentService::get(),
         );
 
         $date = Carbon::create(
@@ -67,14 +67,14 @@ trait HijriCarbon
             0,
             0,
             0,
-            $tz
+            $tz,
         );
 
         // Carbon returns false for out-of-range values when its strict mode
         // is off; a converted date is always in range.
         if ($date === false) {
             throw new InvalidHijriDateException(
-                sprintf('Invalid Hijri date: %04d-%02d-%02d.', $year, $month, $day)
+                sprintf('Invalid Hijri date: %04d-%02d-%02d.', $year, $month, $day),
             );
         }
 
@@ -91,13 +91,13 @@ trait HijriCarbon
     public static function parseHijri(
         string $date,
         $tz = null,
-        ?int $adjustment = null
+        ?int $adjustment = null,
     ): Carbon {
         $pattern = '/^\s*(\d{1,6})-(\d{1,2})-(\d{1,2})(?:[ T](\d{1,2}):(\d{2})(?::(\d{2}))?)?\s*$/';
 
         if (! preg_match($pattern, $date, $matches, PREG_UNMATCHED_AS_NULL)) {
             throw new InvalidHijriDateException(
-                'Hijri date must use YYYY-MM-DD with an optional HH:MM[:SS] time part.'
+                'Hijri date must use YYYY-MM-DD with an optional HH:MM[:SS] time part.',
             );
         }
 
@@ -106,7 +106,7 @@ trait HijriCarbon
             (int) $matches[2],
             (int) $matches[3],
             $tz,
-            $adjustment
+            $adjustment,
         );
 
         if ($matches[4] !== null) {

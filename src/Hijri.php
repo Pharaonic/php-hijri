@@ -175,7 +175,7 @@ class Hijri extends Carbon
         /** @var Carbon $gregorian */
         $gregorian = Carbon::createFromFormat(
             'U.u',
-            sprintf('%d.%06d', $this->getTimestamp(), $this->micro)
+            sprintf('%d.%06d', $this->getTimestamp(), $this->micro),
         );
 
         return $gregorian->setTimezone($this->getTimezone());
@@ -297,7 +297,7 @@ class Hijri extends Carbon
             $year,
             $month,
             1,
-            $this->getConversionAdjustment()
+            $this->getConversionAdjustment(),
         );
 
         parent::setDate($first['year'], $first['month'], $first['day'] + (int) $day - 1);
@@ -915,7 +915,7 @@ class Hijri extends Carbon
         string $key,
         ?string $locale = null,
         ?string $default = null,
-        $translator = null
+        $translator = null,
     ) {
         if ($translator === null) {
             $translator = $this->getLocalTranslator();

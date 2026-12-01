@@ -8,7 +8,7 @@ use Pharaonic\Hijri\Hijri;
 
 test('a toString() closure format is used', function (): void {
     $date = Hijri::fromGregorian('2024-03-11', 'UTC')->settings([
-        'toStringFormat' => fn (Hijri $date): string => $date->format('j F Y'),
+        'toStringFormat' => fn(Hijri $date): string => $date->format('j F Y'),
     ])->locale('en');
 
     expect((string) $date)->toBe('1 Ramadan 1445');
@@ -16,10 +16,10 @@ test('a toString() closure format is used', function (): void {
 
 test('a toString() closure may return a scalar or a Stringable', function (): void {
     $number = Hijri::fromGregorian('2024-03-11', 'UTC')->settings([
-        'toStringFormat' => fn (Hijri $date): int => $date->year,
+        'toStringFormat' => fn(Hijri $date): int => $date->year,
     ]);
     $stringable = Hijri::fromGregorian('2024-03-11', 'UTC')->settings([
-        'toStringFormat' => fn (Hijri $date): Stringable => new class () implements Stringable {
+        'toStringFormat' => fn(Hijri $date): Stringable => new class implements Stringable {
             public function __toString(): string
             {
                 return 'stringable';
@@ -33,7 +33,7 @@ test('a toString() closure may return a scalar or a Stringable', function (): vo
 
 test('a toString() closure returning another value is a type error', function (): void {
     $date = Hijri::fromGregorian('2024-03-11', 'UTC')->settings([
-        'toStringFormat' => fn (Hijri $date): array => [],
+        'toStringFormat' => fn(Hijri $date): array => [],
     ]);
 
     (string) $date;
@@ -50,7 +50,7 @@ test('parseHijri() reads optional seconds', function (): void {
 });
 
 test('parseHijri() rejects other formats', function (string $date): void {
-    expect(fn () => Carbon::parseHijri($date))->toThrow(InvalidHijriDateException::class);
+    expect(fn() => Carbon::parseHijri($date))->toThrow(InvalidHijriDateException::class);
 })->with(['1445/09/01', '1445-09-01 20', '1445-09-01 20:15:07.5', '1445-13-01', '']);
 
 test('set() reads numeric strings as Hijri parts', function (): void {
