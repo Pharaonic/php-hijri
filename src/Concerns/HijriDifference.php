@@ -1,13 +1,46 @@
 <?php
 
-// The Hijri months and years differences return an int in Carbon 2 and a
-// float in Carbon 3, so the Pharaonic\Hijri\Concerns\HijriDifference trait is
-// loaded from the file matching the installed version.
+namespace Pharaonic\Hijri\Concerns;
 
-use Carbon\Carbon;
+/**
+ * Hijri differences for Carbon 2.
+ */
+trait HijriDifference
+{
+    /**
+     * Get the difference in whole Hijri months.
+     *
+     * @param mixed $date
+     * @param bool $absolute
+     * @return int
+     */
+    public function diffInMonths($date = null, $absolute = true)
+    {
+        $date = $this->resolveCarbon($date)->copy()->setTimezone($this->getTimezone());
 
-if ((new ReflectionMethod(Carbon::class, 'diffInYears'))->hasReturnType()) {
-    require __DIR__ . '/Carbon3/HijriDifference.php';
-} else {
-    require __DIR__ . '/Carbon2/HijriDifference.php';
+        [$yearStart, $monthStart, $dayStart] = explode('-', $this->format('Y-m-dHisu'));
+        [$yearEnd, $monthEnd, $dayEnd] = explode('-', $date->format('Y-m-dHisu'));
+
+        $diff = (((int) $yearEnd - (int) $yearStart) * 12) + (int) $monthEnd - (int) $monthStart;
+
+        if ($diff > 0) {
+            $diff -= $dayStart > $dayEnd ? 1 : 0;
+        } elseif ($diff < 0) {
+            $diff += $dayStart < $dayEnd ? 1 : 0;
+        }
+
+        return $absolute ? abs($diff) : $diff;
+    }
+
+    /**
+     * Get the difference in whole Hijri years.
+     *
+     * @param mixed $date
+     * @param bool $absolute
+     * @return int
+     */
+    public function diffInYears($date = null, $absolute = true)
+    {
+        return intdiv($this->diffInMonths($date, $absolute), 12);
+    }
 }
