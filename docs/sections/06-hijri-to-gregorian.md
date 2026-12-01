@@ -29,6 +29,21 @@ Carbon::parseHijri('1445-12-10', 'Asia/Riyadh')->format('Y-m-d e');
 
 Both methods are also available statically on the `Hijri` class without the mixin: `Hijri::fromHijri(...)` and `Hijri::parseHijri(...)`. They still return `Carbon\Carbon`.
 
+### From a Hijri Instance
+
+`toGregorian()` turns a `Hijri` instance back into a Gregorian `Carbon\Carbon` with the same date, time and timezone. The instance keeps the adjustment it was converted with, so the result is the original date:
+
+```php title="index.php"
+use Pharaonic\Hijri\Hijri;
+
+$hijri = Hijri::fromGregorian('2024-03-11 20:15', 'Asia/Riyadh', 1);
+
+$hijri->format('Y-m-d');                        // "1445-09-03"
+$hijri->toGregorian()->format('Y-m-d H:i e');  // "2024-03-11 20:15 Asia/Riyadh"
+```
+
+This also works after date math on the instance (`addMonth()`, `startOfYear()`...). Prefer it over `Hijri::fromHijri($hijri->year, $hijri->month, $hijri->day)`, which uses the global adjustment and drops the time.
+
 ### Invalid Input
 
 Both methods throw `Pharaonic\Hijri\Exception\InvalidHijriDateException` (an `InvalidArgumentException`) when the input can't be a Hijri date:
