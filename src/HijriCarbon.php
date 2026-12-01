@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Pharaonic\Hijri;
 
 use Carbon\Carbon;
@@ -58,7 +60,7 @@ trait HijriCarbon
             $adjustment ?? AdjustmentService::get()
         );
 
-        return Carbon::create(
+        $date = Carbon::create(
             $components['year'],
             $components['month'],
             $components['day'],
@@ -67,6 +69,16 @@ trait HijriCarbon
             0,
             $tz
         );
+
+        // Carbon returns false for out-of-range values when its strict mode
+        // is off; a converted date is always in range.
+        if ($date === false) {
+            throw new InvalidHijriDateException(
+                sprintf('Invalid Hijri date: %04d-%02d-%02d.', $year, $month, $day)
+            );
+        }
+
+        return $date;
     }
 
     /**
@@ -81,9 +93,9 @@ trait HijriCarbon
         $tz = null,
         ?int $adjustment = null
     ): Carbon {
-        $pattern = '/^\s*(\d{1,6})-(\d{1,2})-(\d{1,2})(?:[ T](\d{1,2}):(\d{2})(?::(\d{2}))?)?\s*$/' ;
+        $pattern = '/^\s*(\d{1,6})-(\d{1,2})-(\d{1,2})(?:[ T](\d{1,2}):(\d{2})(?::(\d{2}))?)?\s*$/';
 
-        if (! preg_match($pattern, $date, $matches)) {
+        if (! preg_match($pattern, $date, $matches, PREG_UNMATCHED_AS_NULL)) {
             throw new InvalidHijriDateException(
                 'Hijri date must use YYYY-MM-DD with an optional HH:MM[:SS] time part.'
             );
@@ -97,12 +109,8 @@ trait HijriCarbon
             $adjustment
         );
 
-        if (isset($matches[4]) && $matches[4] !== '') {
-            $carbon->setTime(
-                (int) $matches[4],
-                (int) $matches[5],
-                isset($matches[6]) && $matches[6] !== '' ? (int) $matches[6] : 0
-            );
+        if ($matches[4] !== null) {
+            $carbon->setTime((int) $matches[4], (int) $matches[5], (int) $matches[6]);
         }
 
         return $carbon;
