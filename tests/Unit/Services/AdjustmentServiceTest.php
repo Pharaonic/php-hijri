@@ -1,23 +1,13 @@
 <?php
 
-namespace Pharaonic\Hijri\Tests\Unit\Services;
+declare(strict_types=1);
 
+use Pharaonic\Hijri\Hijri;
 use Pharaonic\Hijri\Services\Business\AdjustmentService;
-use PHPUnit\Framework\TestCase;
 
-final class AdjustmentServiceTest extends TestCase
-{
-    protected function tearDown(): void
-    {
-        AdjustmentService::set(-1);
+test('the adjustment state is shared', function (): void {
+    AdjustmentService::set(2);
 
-        parent::tearDown();
-    }
-
-    public function testAdjustmentStateIsShared(): void
-    {
-        AdjustmentService::set(2);
-
-        self::assertSame(2, AdjustmentService::get());
-    }
-}
+    expect(AdjustmentService::get())->toBe(2)
+        ->and(Hijri::getInstance()->getHijriAdjustment())->toBe(2);
+});
