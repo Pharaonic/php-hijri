@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 // Only one of the HijriDifference traits is loaded at runtime (see
 // src/Concerns/HijriDifference.php), so analyse the one matching the
 // installed Carbon version.

@@ -1,35 +1,18 @@
 <?php
 
-namespace Pharaonic\Hijri\Tests\Unit\Converter;
+declare(strict_types=1);
 
-use DateTimeImmutable;
 use Pharaonic\Hijri\Converter\GregorianToHijriConverter;
-use PHPUnit\Framework\TestCase;
 
-final class GregorianToHijriConverterTest extends TestCase
-{
-    public function testItPreservesTheLegacyConversionResult(): void
-    {
-        $result = (new GregorianToHijriConverter())->convert(
-            new DateTimeImmutable('1993-02-01 19:00:00'),
-            -1
-        );
+test('it preserves the legacy conversion result', function (): void {
+    $result = (new GregorianToHijriConverter())->convert(new DateTimeImmutable('1993-02-01 19:00:00'), -1);
 
-        self::assertSame([
-            'year' => 1413,
-            'month' => 8,
-            'day' => 8,
-        ], $result);
-    }
+    expect($result)->toBe(['year' => 1413, 'month' => 8, 'day' => 8]);
+});
 
-    public function testAdjustmentIsExplicitInTheConverter(): void
-    {
-        $converter = new GregorianToHijriConverter();
-        $date = new DateTimeImmutable('1993-02-01');
+test('the adjustment is explicit in the converter', function (): void {
+    $converter = new GregorianToHijriConverter();
+    $date = new DateTimeImmutable('1993-02-01');
 
-        self::assertNotSame(
-            $converter->convert($date, -1),
-            $converter->convert($date, 0)
-        );
-    }
-}
+    expect($converter->convert($date, -1))->not->toBe($converter->convert($date, 0));
+});
