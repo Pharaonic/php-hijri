@@ -6,6 +6,7 @@
   - [Basic Usage](#basic-usage)
   - [Gregorian to Hijri](#gregorian-to-hijri)
   - [Hijri to Gregorian](#hijri-to-gregorian)
+  - [Date Math & Comparisons](#date-math)
   - [Formatting & Locales](#formatting)
   - [Hijri Calendar](#hijri-calendar)
 - API Reference
@@ -15,3 +16,5 @@
   - [Troubleshooting](#troubleshooting)
 - Community
   - [Contributors](#contributors)
+- Upgrades
+  - [Upgrade Guide](#upgrade-guide)
