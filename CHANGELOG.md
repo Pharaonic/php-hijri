@@ -2,6 +2,20 @@
 
 All notable changes to this project will be documented in this file.
 
+## 8.4.7 - Unreleased
+
+### Removed
+
+- `Pharaonic\Hijri\Support\HijriAdjustment` and `Pharaonic\Hijri\Support\JulianDay`. They are now `Pharaonic\Hijri\Services\Business\AdjustmentService` and `Pharaonic\Hijri\Services\Business\JulianDayService`, with the same static methods. `setHijriAdjustment()`, `getHijriAdjustment()` and the per-call adjustments don't change.
+
+### Changed
+
+- Tests run on Pest, code style is checked with Pint, and PHPStan analyses `src/` at its highest level. CI checks Composer metadata, style, static analysis, tests on Linux and Windows with the lowest and highest dependencies, the security audit and the package archive.
+
+### Compatibility
+
+- Code that imports the `Support` classes must use the new `Services\Business` names.
+
 ## 8.4.6 - 2026-10-08
 
 ### Fixed
@@ -46,7 +60,7 @@ All notable changes to this project will be documented in this file.
 ### Changed
 - CI runs the test suite against both the lowest and the highest allowed dependency versions.
 
-## Unreleased
+## 8.4.0 - 2026-10-04
 
 ### Added
 - Gregorian to Hijri conversion core extracted from the public Carbon API.
