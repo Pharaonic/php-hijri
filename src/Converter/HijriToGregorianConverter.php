@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Pharaonic\Hijri\Converter;
 
 use DateTimeImmutable;
@@ -16,7 +18,7 @@ final class HijriToGregorianConverter
     {
         if (! HijriCalendar::isValidDate($year, $month, $day)) {
             throw new InvalidHijriDateException(
-                sprintf('Invalid Hijri date: %04d-%02d-%02d.', $year, $month, $day)
+                sprintf('Invalid Hijri date: %04d-%02d-%02d.', $year, $month, $day),
             );
         }
 
@@ -37,7 +39,7 @@ final class HijriToGregorianConverter
             '%04d-%02d-%02d',
             $gregorian['year'],
             $gregorian['month'],
-            $gregorian['day']
+            $gregorian['day'],
         ));
 
         $date = $date->modify(sprintf('%+d days', -$adjustment));
