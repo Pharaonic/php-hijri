@@ -1,96 +1,32 @@
 # Contributing
 
-Contributions are welcome. Please follow the workflow below before opening a pull request.
+Thanks for contributing to this Pharaonic package.
 
-## Setup
+## Branches
 
-Fork the repository, then clone your fork:
+Each supported PHP minor has its own release line: `8.0.x`, `8.1.x`, and so on. A line only uses syntax and APIs available on its PHP version. `develop` follows the newest line.
 
-```bash
-git clone https://github.com/YOUR_USERNAME/php-hijri.git
-cd php-hijri
-composer install
-```
+Open fixes against the oldest affected line; maintainers port them to the other lines.
 
-Add the original repository as `upstream`:
+## Before coding
 
-```bash
-git remote add upstream https://github.com/Pharaonic/php-hijri.git
-```
+- Target the correct supported runtime branch.
+- Keep changes focused.
+- Prefer native PHP capabilities over new abstractions/dependencies.
+- Preserve public compatibility unless the change explicitly targets an approved breaking line.
 
-## Choose the target branch
+## Local quality gate
 
-Use the branch matching the PHP version you want to support:
-
-```text
-8.3.x → PHP 8.3
-```
-
-Example:
-
-```bash
-git checkout 8.3.x
-git pull upstream 8.3.x
-```
-
-## Create a working branch
-
-Create a branch from the target version branch:
-
-```bash
-git checkout -b fix/invalid-date-conversion
-```
-
-Recommended prefixes:
-
-```text
-feature/
-fix/
-refactor/
-test/
-docs/
-```
-
-## Make your changes
-
-- Keep each change focused.
-- Add or update tests for behavior changes.
-- Preserve backward compatibility whenever possible.
-- Update `/docs` when the public API or usage changes.
-- Update `CHANGELOG.md` under `[Unreleased]`.
-- Do not introduce breaking changes without discussing them in an issue first.
-
-## Run checks
-
-Before opening a pull request:
+Install dependencies and run:
 
 ```bash
 composer check
-composer validate --strict
 ```
 
-All checks must pass.
+The package expects formatting, static analysis, tests, Composer validation, and security audit to pass.
 
-## Push and open a pull request
+## Pull requests
 
-```bash
-git push origin fix/invalid-date-conversion
-```
+Keep the PR focused and explain what changed and why. Public API additions should be deliberate and small.
 
-Open the pull request against the same version branch you started from.
-
-Example:
-
-```text
-fix/invalid-date-conversion
-        ↓
-      8.3.x
-```
-
-Do not submit the same change to multiple version branches unless requested.
-
-## Security
-
-Do not report security vulnerabilities through public issues.
-
-See [SECURITY.md](SECURITY.md).
+Security vulnerabilities must follow `SECURITY.md`, not a public PR or issue.
