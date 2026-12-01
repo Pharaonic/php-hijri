@@ -1,11 +1,7 @@
-includes:
-    - vendor/nesbot/carbon/extension.neon
-    - tests/phpstan-carbon.php
-
 parameters:
-    level: 6
+    level: max
     paths:
         - src
-        - tests
+    tmpDir: .phpstan-cache
     bootstrapFiles:
         - tests/phpstan-bootstrap.php
