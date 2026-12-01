@@ -6,7 +6,7 @@ use Carbon\Carbon;
 use DateTimeZone;
 use Pharaonic\Hijri\Converter\HijriToGregorianConverter;
 use Pharaonic\Hijri\Exception\InvalidHijriDateException;
-use Pharaonic\Hijri\Support\HijriAdjustment;
+use Pharaonic\Hijri\Services\Business\AdjustmentService;
 
 trait HijriCarbon
 {
@@ -17,7 +17,7 @@ trait HijriCarbon
      */
     public function setHijriAdjustment(int $days): void
     {
-        HijriAdjustment::set($days);
+        AdjustmentService::set($days);
     }
 
     /**
@@ -25,7 +25,7 @@ trait HijriCarbon
      */
     public function getHijriAdjustment(): int
     {
-        return HijriAdjustment::get();
+        return AdjustmentService::get();
     }
 
     /**
@@ -55,7 +55,7 @@ trait HijriCarbon
             $year,
             $month,
             $day,
-            $adjustment ?? HijriAdjustment::get()
+            $adjustment ?? AdjustmentService::get()
         );
 
         return Carbon::create(
