@@ -1,14 +1,10 @@
 <?php
 
-namespace Pharaonic\Hijri\Tests\Unit\Services;
+declare(strict_types=1);
 
 use Pharaonic\Hijri\Services\Business\JulianDayService;
-use PHPUnit\Framework\TestCase;
 
-final class JulianDayServiceTest extends TestCase
-{
-    public function testGregorianDateCanBeConvertedWithoutCalendarExtension(): void
-    {
-        self::assertSame(2449019, JulianDayService::fromGregorian(1993, 1, 31));
-    }
-}
+test('a Gregorian date converts without the calendar extension', function (): void {
+    expect(JulianDayService::fromGregorian(1993, 1, 31))->toBe(2449019)
+        ->and(JulianDayService::toGregorian(2449019))->toBe(['year' => 1993, 'month' => 1, 'day' => 31]);
+});
