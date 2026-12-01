@@ -1,6 +1,10 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Pharaonic\Hijri\Concerns;
+
+use DateTimeInterface;
 
 /**
  * Hijri differences for Carbon 3.
@@ -11,7 +15,7 @@ trait HijriDifference
      * Get the difference in Hijri years, with the fraction of the
      * current year.
      *
-     * @param mixed $date
+     * @param DateTimeInterface|string|null $date
      * @param bool $absolute
      * @param bool $utc
      */
