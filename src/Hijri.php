@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Pharaonic\Hijri;
 
 use Carbon\AbstractTranslator;
@@ -15,7 +17,9 @@ use Pharaonic\Hijri\Calendar\HijriCalendar;
 use Pharaonic\Hijri\Concerns\HijriDifference;
 use Pharaonic\Hijri\Converter\GregorianToHijriConverter;
 use Pharaonic\Hijri\Converter\HijriToGregorianConverter;
-use Pharaonic\Hijri\Support\HijriAdjustment;
+use Pharaonic\Hijri\Services\Business\AdjustmentService;
+use Stringable;
+use TypeError;
 
 /**
  * A Carbon date read in the Hijri calendar.
@@ -73,6 +77,11 @@ class Hijri extends Carbon
     protected static $HIJRI_INSTANCE;
 
     /**
+     * English weekday names, as read by DateTime::modify().
+     */
+    private const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
+    /**
      * Dedicated translators holding the Hijri month names, keyed by locale.
      *
      * Carbon shares one translator per locale with every date in the process,
@@ -116,7 +125,7 @@ class Hijri extends Carbon
      */
     public function prepare(Hijri $obj, ?int $adjustment = null): Hijri
     {
-        $obj->hijriAdjustment = $adjustment ?? HijriAdjustment::get();
+        $obj->hijriAdjustment = $adjustment ?? AdjustmentService::get();
         $obj->locale(static::getLocale());
 
         return $obj;
@@ -166,7 +175,7 @@ class Hijri extends Carbon
         /** @var Carbon $gregorian */
         $gregorian = Carbon::createFromFormat(
             'U.u',
-            sprintf('%d.%06d', $this->getTimestamp(), $this->micro)
+            sprintf('%d.%06d', $this->getTimestamp(), $this->micro),
         );
 
         return $gregorian->setTimezone($this->getTimezone());
@@ -206,7 +215,7 @@ class Hijri extends Carbon
      */
     protected function getConversionAdjustment(): int
     {
-        return $this->hijriAdjustment ?? HijriAdjustment::get();
+        return $this->hijriAdjustment ?? AdjustmentService::get();
     }
 
     /**
@@ -215,12 +224,10 @@ class Hijri extends Carbon
      * The year, month, day and the values built from them (dayOfYear,
      * daysInMonth, quarter...) are Hijri ones.
      *
-     * @param mixed $name
+     * @param string $name
      */
     public function get($name): mixed
     {
-        $name = self::enumValue($name);
-
         switch ($name) {
             case 'year':
             case 'month':
@@ -245,8 +252,8 @@ class Hijri extends Carbon
     /**
      * Set a part of the instance. The year, month and day are Hijri ones.
      *
-     * @param mixed $name
-     * @param mixed $value
+     * @param array<string, DateTimeZone|int|string|null>|string $name
+     * @param DateTimeZone|int|string|null $value
      */
     public function set($name, $value = null): static
     {
@@ -258,11 +265,9 @@ class Hijri extends Carbon
             return $this;
         }
 
-        $unit = self::enumValue($name);
-
-        if (in_array($unit, ['year', 'month', 'day'], true)) {
+        if (in_array($name, ['year', 'month', 'day'], true) && ! $value instanceof DateTimeZone) {
             $date = $this->getHijriDate();
-            $date[$unit] = (int) self::enumValue($value);
+            $date[$name] = (int) $value;
             $this->setDate($date['year'], $date['month'], $date['day']);
 
             return $this;
@@ -292,7 +297,7 @@ class Hijri extends Carbon
             $year,
             $month,
             1,
-            $this->getConversionAdjustment()
+            $this->getConversionAdjustment(),
         );
 
         parent::setDate($first['year'], $first['month'], $first['day'] + (int) $day - 1);
@@ -304,37 +309,42 @@ class Hijri extends Carbon
      * Add an amount of a unit. Months, quarters, years, decades, centuries
      * and millennia are Hijri ones; other units are passed to Carbon.
      *
-     * @param mixed $unit
-     * @param int|float $value
-     * @param mixed $overflow
+     * @param string $unit
+     * @param int $value
+     * @param bool|null $overflow
      * @param int|null $anchorDay
      */
     public function addUnit($unit, $value = 1, $overflow = null, $anchorDay = null): static
     {
         $units = [
             'month' => [1, 'month'],
-            'quarter' => [static::MONTHS_PER_QUARTER, 'month'],
+            'quarter' => [self::MONTHS_PER_QUARTER, 'month'],
             'year' => [1, 'year'],
-            'decade' => [static::YEARS_PER_DECADE, 'year'],
-            'century' => [static::YEARS_PER_CENTURY, 'year'],
-            'millennium' => [static::YEARS_PER_MILLENNIUM, 'year'],
+            'decade' => [self::YEARS_PER_DECADE, 'year'],
+            'century' => [self::YEARS_PER_CENTURY, 'year'],
+            'millennium' => [self::YEARS_PER_MILLENNIUM, 'year'],
         ];
-        $name = static::singularUnit((string) self::enumValue($unit));
+        $name = static::singularUnit($unit);
 
-        if (! isset($units[$name]) || ! is_numeric($value)) {
-            return parent::addUnit(...func_get_args());
+        if (! isset($units[$name])) {
+            return parent::addUnit($unit, $value, $overflow);
+        }
+
+        // Carbon documents $value as an int, but add() passes any value
+        // through. Like Carbon, an amount that isn't a number is ignored.
+        if (! is_numeric($value)) { // @phpstan-ignore function.alreadyNarrowedType
+            return $this;
         }
 
         [$factor, $baseUnit] = $units[$name];
 
         // Like Carbon, only whole months or years are added.
         $months = (int) ($value * $factor) * ($baseUnit === 'year' ? 12 : 1);
-        $mode = is_object($overflow) ? $overflow->name : $overflow;
 
-        if ($anchorDay !== null || $mode === 'AnchorDay') {
-            $this->addHijriMonths($months, false, $anchorDay ?? $this->getHijriDate()['day']);
+        if ($anchorDay !== null) {
+            $this->addHijriMonths($months, false, $anchorDay);
         } else {
-            $this->addHijriMonths($months, $this->shouldOverflowHijri($baseUnit, $mode), null);
+            $this->addHijriMonths($months, $this->shouldOverflowHijri($baseUnit, $overflow), null);
         }
 
         return $this;
@@ -359,9 +369,9 @@ class Hijri extends Carbon
     /**
      * Add an interval, or an amount of a unit.
      *
-     * @param mixed $unit
-     * @param mixed $value
-     * @param mixed $overflow
+     * @param string|DateInterval|Closure|CarbonConverterInterface $unit
+     * @param int $value
+     * @param bool|null $overflow
      * @param int|null $anchorDay
      */
     public function add($unit, $value = 1, $overflow = null, $anchorDay = null): static
@@ -370,15 +380,16 @@ class Hijri extends Carbon
             return $this->rawAdd($unit);
         }
 
-        return parent::add(...func_get_args());
+        // Carbon reads a single string argument as an interval ("1 month").
+        return func_num_args() === 1 ? parent::add($unit) : parent::add($unit, $value, $overflow);
     }
 
     /**
      * Subtract an interval, or an amount of a unit.
      *
-     * @param mixed $unit
-     * @param mixed $value
-     * @param mixed $overflow
+     * @param string|DateInterval|Closure|CarbonConverterInterface $unit
+     * @param int $value
+     * @param bool|null $overflow
      * @param int|null $anchorDay
      */
     public function sub($unit, $value = 1, $overflow = null, $anchorDay = null): static
@@ -387,7 +398,8 @@ class Hijri extends Carbon
             return $this->rawSub($unit);
         }
 
-        return parent::sub(...func_get_args());
+        // Carbon reads a single string argument as an interval ("1 month").
+        return func_num_args() === 1 ? parent::sub($unit) : parent::sub($unit, $value, $overflow);
     }
 
     /**
@@ -437,31 +449,20 @@ class Hijri extends Carbon
     }
 
     /**
-     * Determine if adding months or years can overflow into the next month.
-     *
-     * @param bool|string|null $mode
+     * Determine if adding months or years can overflow into the next month:
+     * the given overflow, else the setting of the instance, else Carbon's.
      */
-    private function shouldOverflowHijri(string $unit, $mode): bool
+    private function shouldOverflowHijri(string $unit, ?bool $overflow): bool
     {
-        if ($mode !== null) {
-            return $mode === true || $mode === 'Overflow';
+        if ($overflow !== null) {
+            return $overflow;
         }
 
-        $ucUnit = ucfirst($unit) . 's';
+        if ($unit === 'year') {
+            return $this->localYearsOverflow ?? static::shouldOverflowYears();
+        }
 
-        return $this->{'local' . $ucUnit . 'Overflow'} ?? static::{'shouldOverflow' . $ucUnit}();
-    }
-
-    /**
-     * Get the value of a backed enum (Carbon 3's Unit, Month...), or the
-     * value itself.
-     *
-     * @param mixed $value
-     * @return mixed
-     */
-    private static function enumValue($value)
-    {
-        return is_object($value) && property_exists($value, 'value') ? $value->value : $value;
+        return $this->localMonthsOverflow ?? static::shouldOverflowMonths();
     }
 
     /**
@@ -477,7 +478,7 @@ class Hijri extends Carbon
      */
     public function endOfDecade(): static
     {
-        $year = $this->year - $this->year % static::YEARS_PER_DECADE + static::YEARS_PER_DECADE - 1;
+        $year = $this->year - $this->year % self::YEARS_PER_DECADE + self::YEARS_PER_DECADE - 1;
 
         return $this->setDate($year, 12, 1)->endOfMonth();
     }
@@ -487,7 +488,7 @@ class Hijri extends Carbon
      */
     public function endOfCentury(): static
     {
-        $year = $this->year - 1 - ($this->year - 1) % static::YEARS_PER_CENTURY + static::YEARS_PER_CENTURY;
+        $year = $this->year - 1 - ($this->year - 1) % self::YEARS_PER_CENTURY + self::YEARS_PER_CENTURY;
 
         return $this->setDate($year, 12, 1)->endOfMonth();
     }
@@ -497,7 +498,7 @@ class Hijri extends Carbon
      */
     public function endOfMillennium(): static
     {
-        $year = $this->year - 1 - ($this->year - 1) % static::YEARS_PER_MILLENNIUM + static::YEARS_PER_MILLENNIUM;
+        $year = $this->year - 1 - ($this->year - 1) % self::YEARS_PER_MILLENNIUM + self::YEARS_PER_MILLENNIUM;
 
         return $this->setDate($year, 12, 1)->endOfMonth();
     }
@@ -544,11 +545,15 @@ class Hijri extends Carbon
      */
     public function nthOfMonth($nth, $dayOfWeek)
     {
-        $date = $this->avoidMutation()->firstOfMonth()->modify('+' . $nth . ' ' . static::$days[$dayOfWeek]);
+        $date = $this->avoidMutation()->firstOfMonth()->modify(self::weekdayModifier($nth, $dayOfWeek));
 
-        return $date->year === $this->year && $date->month === $this->month
-            ? $this->modify($date->rawFormat('Y-m-d H:i:s.u'))
-            : false;
+        if ($date === false || $date->year !== $this->year || $date->month !== $this->month) {
+            return false;
+        }
+
+        $this->modify($date->rawFormat('Y-m-d H:i:s.u'));
+
+        return $this;
     }
 
     /**
@@ -561,11 +566,15 @@ class Hijri extends Carbon
      */
     public function nthOfQuarter($nth, $dayOfWeek)
     {
-        $date = $this->avoidMutation()->firstOfQuarter()->modify('+' . $nth . ' ' . static::$days[$dayOfWeek]);
+        $date = $this->avoidMutation()->firstOfQuarter()->modify(self::weekdayModifier($nth, $dayOfWeek));
 
-        return $date->year === $this->year && $date->quarter === $this->quarter
-            ? $this->modify($date->rawFormat('Y-m-d H:i:s.u'))
-            : false;
+        if ($date === false || $date->year !== $this->year || $date->quarter !== $this->quarter) {
+            return false;
+        }
+
+        $this->modify($date->rawFormat('Y-m-d H:i:s.u'));
+
+        return $this;
     }
 
     /**
@@ -578,11 +587,23 @@ class Hijri extends Carbon
      */
     public function nthOfYear($nth, $dayOfWeek)
     {
-        $date = $this->avoidMutation()->firstOfYear()->modify('+' . $nth . ' ' . static::$days[$dayOfWeek]);
+        $date = $this->avoidMutation()->firstOfYear()->modify(self::weekdayModifier($nth, $dayOfWeek));
 
-        return $date->year === $this->year
-            ? $this->modify($date->rawFormat('Y-m-d H:i:s.u'))
-            : false;
+        if ($date === false || $date->year !== $this->year) {
+            return false;
+        }
+
+        $this->modify($date->rawFormat('Y-m-d H:i:s.u'));
+
+        return $this;
+    }
+
+    /**
+     * Get the modify() string moving to the given occurrence of a weekday.
+     */
+    private static function weekdayModifier(int $nth, int $dayOfWeek): string
+    {
+        return '+' . $nth . ' ' . self::WEEKDAYS[$dayOfWeek];
     }
 
     /**
@@ -631,7 +652,9 @@ class Hijri extends Carbon
     {
         $dateTime = $this->rawFormat('Y-m-d H:i:s.u');
 
-        return $this->setTimezone($value)->modify($dateTime);
+        $this->setTimezone($value)->modify($dateTime);
+
+        return $this;
     }
 
     /**
@@ -657,7 +680,7 @@ class Hijri extends Carbon
             return $other->year === $this->year && ($unit === 'year' || $other->month === $this->month);
         }
 
-        return parent::isSameUnit($unit, $date ?? 'now');
+        return parent::isSameUnit($unit, $this->resolveCarbon($date));
     }
 
     /**
@@ -680,14 +703,13 @@ class Hijri extends Carbon
      */
     protected function resolveCarbon($date = null): self
     {
-        $resolved = parent::resolveCarbon($date);
         $adjustment = $this->getConversionAdjustment();
 
-        if ($resolved instanceof self && $resolved->getConversionAdjustment() === $adjustment) {
-            return $resolved;
+        if ($date instanceof static && $date->getConversionAdjustment() === $adjustment) {
+            return $date;
         }
 
-        return static::fromGregorian($resolved, null, $adjustment);
+        return static::fromGregorian(parent::resolveCarbon($date), null, $adjustment);
     }
 
     /**
@@ -699,7 +721,13 @@ class Hijri extends Carbon
         $format = $this->localToStringFormat ?? null;
 
         if ($format instanceof Closure) {
-            return $format($this);
+            $string = $format($this);
+
+            if (! is_scalar($string) && ! $string instanceof Stringable) {
+                throw new TypeError('The toString() format closure must return a string.');
+            }
+
+            return (string) $string;
         }
 
         if (! is_string($format) || $format === '') {
@@ -754,7 +782,7 @@ class Hijri extends Carbon
     /**
      * Get the instance as an array of Hijri values.
      *
-     * @return array<string, mixed>
+     * @return array<mixed>
      */
     public function toArray(): array
     {
@@ -775,12 +803,12 @@ class Hijri extends Carbon
     }
 
     /**
-     * @return array<string, mixed>
+     * @return array<mixed>
      */
     public function __serialize(): array
     {
-        // Older Carbon 2 releases serialize with __sleep() only.
-        $data = method_exists(Carbon::class, '__serialize') ? parent::__serialize() : [
+        // Carbon releases before 2.61 serialize with __sleep() only.
+        $data = self::carbonDefines('__serialize') ? parent::__serialize() : [
             'timezone' => $this->getTimezone()->getName(),
         ];
         $data['date'] = $this->rawFormat('Y-m-d H:i:s.u');
@@ -789,7 +817,7 @@ class Hijri extends Carbon
             $data['dumpLocale'] = $this->locale();
         }
 
-        if (isset($data['dumpDateProperties']['date'])) {
+        if (is_array($data['dumpDateProperties'] ?? null) && isset($data['dumpDateProperties']['date'])) {
             $data['dumpDateProperties']['date'] = $data['date'];
         }
 
@@ -803,24 +831,38 @@ class Hijri extends Carbon
      */
     public function __unserialize(array $data): void
     {
-        if (method_exists(Carbon::class, '__unserialize')) {
+        if (self::carbonDefines('__unserialize')) {
             parent::__unserialize($data);
         } else {
-            $this->__construct($data['date'], $data['timezone']);
+            $date = $data['date'] ?? null;
+            $timezone = $data['timezone'] ?? null;
+            $locale = $data['dumpLocale'] ?? null;
 
-            if (isset($data['dumpLocale'])) {
-                $this->locale($data['dumpLocale']);
+            $this->__construct(is_string($date) ? $date : null, is_string($timezone) ? $timezone : null);
+
+            if (is_string($locale)) {
+                $this->locale($locale);
             }
         }
 
-        $this->hijriAdjustment = $data['hijriAdjustment'] ?? null;
+        $adjustment = $data['hijriAdjustment'] ?? null;
+        $this->hijriAdjustment = is_int($adjustment) ? $adjustment : null;
+    }
+
+    /**
+     * Determine if the installed Carbon release defines a method, for the
+     * methods missing from the oldest supported releases.
+     */
+    private static function carbonDefines(string $method): bool
+    {
+        return method_exists(Carbon::class, $method);
     }
 
     /**
      * Get the units used by isoFormat(), reading the day, month and year
      * through the Hijri values.
      *
-     * @return array<string, mixed>
+     * @return array<mixed>
      */
     public static function getIsoUnits(): array
     {
@@ -843,7 +885,13 @@ class Hijri extends Carbon
     public function locale(string $locale = null, ...$fallbackLocales): static|string
     {
         if ($locale === null) {
-            return $this->getTranslatorLocale();
+            $current = $this->getTranslatorLocale();
+
+            if ($current === null) {
+                throw new TypeError('The translator of the date has no locale.');
+            }
+
+            return $current;
         }
 
         parent::locale($locale, ...$fallbackLocales);
@@ -867,7 +915,7 @@ class Hijri extends Carbon
         string $key,
         ?string $locale = null,
         ?string $default = null,
-        $translator = null
+        $translator = null,
     ) {
         if ($translator === null) {
             $translator = $this->getLocalTranslator();
@@ -896,7 +944,7 @@ class Hijri extends Carbon
         }
 
         $locale = $translator->getLocale();
-        $key = $locale . '|' . implode(',', $translator->getFallbackLocales());
+        $key = $locale . '|' . serialize($translator->getFallbackLocales());
 
         if (! isset(self::$HIJRI_TRANSLATORS[$key])) {
             $hijriTranslator = clone $translator;

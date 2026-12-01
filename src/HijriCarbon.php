@@ -1,12 +1,14 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Pharaonic\Hijri;
 
 use Carbon\Carbon;
 use DateTimeZone;
 use Pharaonic\Hijri\Converter\HijriToGregorianConverter;
 use Pharaonic\Hijri\Exception\InvalidHijriDateException;
-use Pharaonic\Hijri\Support\HijriAdjustment;
+use Pharaonic\Hijri\Services\Business\AdjustmentService;
 
 trait HijriCarbon
 {
@@ -17,7 +19,7 @@ trait HijriCarbon
      */
     public function setHijriAdjustment(int $days): void
     {
-        HijriAdjustment::set($days);
+        AdjustmentService::set($days);
     }
 
     /**
@@ -25,7 +27,7 @@ trait HijriCarbon
      */
     public function getHijriAdjustment(): int
     {
-        return HijriAdjustment::get();
+        return AdjustmentService::get();
     }
 
     /**
@@ -49,24 +51,34 @@ trait HijriCarbon
         int $month,
         int $day,
         $tz = null,
-        ?int $adjustment = null
+        ?int $adjustment = null,
     ): Carbon {
         $components = (new HijriToGregorianConverter())->convert(
             $year,
             $month,
             $day,
-            $adjustment ?? HijriAdjustment::get()
+            $adjustment ?? AdjustmentService::get(),
         );
 
-        return Carbon::create(
+        $date = Carbon::create(
             $components['year'],
             $components['month'],
             $components['day'],
             0,
             0,
             0,
-            $tz
+            $tz,
         );
+
+        // Carbon returns false for out-of-range values when its strict mode
+        // is off; a converted date is always in range.
+        if ($date === false) {
+            throw new InvalidHijriDateException(
+                sprintf('Invalid Hijri date: %04d-%02d-%02d.', $year, $month, $day),
+            );
+        }
+
+        return $date;
     }
 
     /**
@@ -79,13 +91,13 @@ trait HijriCarbon
     public static function parseHijri(
         string $date,
         $tz = null,
-        ?int $adjustment = null
+        ?int $adjustment = null,
     ): Carbon {
-        $pattern = '/^\s*(\d{1,6})-(\d{1,2})-(\d{1,2})(?:[ T](\d{1,2}):(\d{2})(?::(\d{2}))?)?\s*$/' ;
+        $pattern = '/^\s*(\d{1,6})-(\d{1,2})-(\d{1,2})(?:[ T](\d{1,2}):(\d{2})(?::(\d{2}))?)?\s*$/';
 
-        if (! preg_match($pattern, $date, $matches)) {
+        if (! preg_match($pattern, $date, $matches, PREG_UNMATCHED_AS_NULL)) {
             throw new InvalidHijriDateException(
-                'Hijri date must use YYYY-MM-DD with an optional HH:MM[:SS] time part.'
+                'Hijri date must use YYYY-MM-DD with an optional HH:MM[:SS] time part.',
             );
         }
 
@@ -94,15 +106,11 @@ trait HijriCarbon
             (int) $matches[2],
             (int) $matches[3],
             $tz,
-            $adjustment
+            $adjustment,
         );
 
-        if (isset($matches[4]) && $matches[4] !== '') {
-            $carbon->setTime(
-                (int) $matches[4],
-                (int) $matches[5],
-                isset($matches[6]) && $matches[6] !== '' ? (int) $matches[6] : 0
-            );
+        if ($matches[4] !== null) {
+            $carbon->setTime((int) $matches[4], (int) $matches[5], (int) $matches[6]);
         }
 
         return $carbon;
