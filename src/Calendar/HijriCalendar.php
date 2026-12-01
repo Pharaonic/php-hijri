@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Pharaonic\Hijri\Calendar;
 
 final class HijriCalendar
